@@ -5,10 +5,11 @@ README; update it as phases complete instead of letting it drift out of sync wit
 
 ## 1. Where the project actually is
 
-All 23 GitHub issues filed to date (`#1`-`#45`, some numbers are PRs) are **closed**, and
-there are currently **zero open issues and zero open PRs**. That is good news read the right
-way: the backlog isn't stalled, it's just been fully drained. The project has a working,
-tested, single-player 3D practice mode:
+At the initial assessment on 2026-09-25, all 23 GitHub issues then filed (`#1`-`#45`, some
+numbers are PRs) were **closed**, and no PRs were open. The Phase 0-2 issues listed in
+Section 7 were filed later that day and are tracked separately below. That is good news read
+the right way: the earlier backlog wasn't stalled, it had been fully drained. The project has
+a working, tested, single-player 3D practice mode:
 
 - Real-world-scale 3D table, cushions, pockets, rack, physically-motivated cue strike
   (`CueStrikeMath`, `ClothContactMotion`) including spin, draw/follow, miscue, and jump shots.
@@ -123,11 +124,12 @@ second display." That distinction changes the whole design:
   iPad app adapts to Split View — fold state is just one more way the available size changes,
   and it can also change via Stage Manager / iPhone Mirroring / windowed multitasking on the
   same hardware.
-- New iOS 27.1-SDK-only APIs exist for foldable-specific detail (`onHingeChange` in SwiftUI,
-  `UIHingeInteraction` in UIKit, and a `reservedRegion` query that reports the hinge/crease
-  band and any inner-camera occlusion region) — these require building with the iOS 27.1 SDK
-  specifically, are brand new as of this device's launch, and are Swift/UIKit-first. Unity's
-  iOS backend does not expose them today.
+- iOS 27.1 adds native APIs for hinge state and reserved regions. UIKit's `UIHingeInteraction`
+  reports hinge-state changes, but Apple says not to use it for layout; SwiftUI's
+  `GeometryProxy.reservedRegions(...)` and UIKit's `UIArrangementViewController` are the
+  layout-related APIs. These are native APIs, not exposed directly by Unity's iOS backend.
+  The fold's division region is inactive when the phone is fully open, so the app must not
+  assume the APIs provide an interactive exclusion band in the expanded layout.
 
 ### 4.2 Design: what "wider view of the table" means for GyroCue
 
@@ -180,12 +182,12 @@ just stretch the existing phone layout across it:
 
 **Phase B — device-specific detail, gated on tooling maturity:**
 
-- A small native iOS plugin (Objective-C, invoked via `[DllImport("__Internal")]`, following
-  the existing `LocalNetworkPermissionPostprocessor` pattern for build-time integration) that,
-  **only when built with the iOS 27.1 SDK**, queries the hinge `reservedRegion` and reports it
-  to C# so `AdaptiveDisplayController` can exclude that exact band from interactive layout
-  instead of an estimated safe margin. Must no-op cleanly on every other device/SDK
-  combination — this cannot become a hard dependency for building the game at all.
+- Investigate a native iOS bridge callable from C# via `[DllImport("__Internal")]` to expose
+  any applicable reserved-region data to Unity. Validate the API and its availability through
+  Unity's host view before implementation; hinge-state notifications are not a layout API, and
+  the fold division is inactive when fully open. Retain the adaptive-layout fallback if the
+  native APIs cannot provide useful layout data. This must remain optional and no-op on
+  unsupported devices or SDKs.
 - Revisit once Xcode 27.1 leaves beta and GameCI's Unity/Xcode images support it, since CI
   currently builds iOS through `game-ci/unity-builder`, which will need an updated image
   before this plugin can even compile in CI.
