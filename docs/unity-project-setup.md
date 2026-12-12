@@ -7,6 +7,13 @@ This repository now includes a Unity-ready baseline scaffold.
 - **Unity `2022.3.62f3`**
 - Stored in `ProjectSettings/ProjectVersion.txt`
 
+## iOS Resizable Windows
+
+The iOS Player setting **Requires Full Screen** is disabled (`uIRequiresFullScreen: 0`)
+so the app can use a resizable window instead of requiring a full-screen display. Keep
+this setting off to support wider layouts when the available screen space changes, including
+on foldable devices. The project-sanity CI check verifies the serialized Player setting.
+
 ## Initial Folder Layout
 
 - `Assets/Scenes`
