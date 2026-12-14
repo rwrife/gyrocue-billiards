@@ -33,6 +33,10 @@ serialized references to drift.
 The current focus, and the first fully 3D part of the game. Single player, no turns:
 pocketed balls stay down, a scratch spots the cue ball, and clearing the rack re-racks it.
 
+`LocalMatchState` provides a separate two-player rules and turn-state foundation. It is not
+wired into the practice scene or title screen: match shot collection, ball placement,
+messaging, and real-scene end-to-end validation are still required before it is playable.
+
 `PracticeTableBuilder` builds the table at runtime from Unity primitives, in real-world
 metres on the XZ plane with the cloth at `y = 0`. Primitives are placeholders for real art.
 
