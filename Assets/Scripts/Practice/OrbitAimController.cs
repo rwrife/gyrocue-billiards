@@ -28,6 +28,8 @@ namespace GyroCue.Practice
         private Transform focus;
         private float yawDegrees;
         private float pitchDegrees = 26f;
+        private float shakePower;
+        private float shakeStartedAt;
 
         /// <summary>Horizontal aim on the cloth plane, pointing away from the camera.</summary>
         public Vector3 AimDirection
@@ -53,6 +55,22 @@ namespace GyroCue.Practice
         public void SetFocus(Transform focusTransform)
         {
             focus = focusTransform;
+        }
+
+        internal void PlayStrikeShake(float power01)
+        {
+            shakePower = power01;
+            shakeStartedAt = Time.unscaledTime;
+            ApplyCameraPose();
+        }
+
+        internal void ClearStrikeShake()
+        {
+            if (shakePower != 0f)
+            {
+                shakePower = 0f;
+                ApplyCameraPose();
+            }
         }
 
         /// <summary>Sets horizontal aim from a world-space XZ direction.</summary>
@@ -92,8 +110,12 @@ namespace GyroCue.Practice
 
             var pivot = focus.position + (Vector3.up * heightOffsetMetres);
             var rotation = Quaternion.Euler(pitchDegrees, yawDegrees, 0f);
-            targetCamera.transform.position = pivot - (rotation * Vector3.forward * distanceMetres);
-            targetCamera.transform.rotation = Quaternion.LookRotation(pivot - targetCamera.transform.position, Vector3.up);
+            var position = pivot - (rotation * Vector3.forward * distanceMetres);
+            var view = Quaternion.LookRotation(pivot - position, Vector3.up);
+            var shake = PracticeFeedbackMix.ResolveStrikeShakeOffset(shakePower, Time.unscaledTime - shakeStartedAt);
+            targetCamera.transform.SetPositionAndRotation(
+                position + view * new Vector3(shake.x, shake.y, 0f),
+                view);
         }
     }
 }
