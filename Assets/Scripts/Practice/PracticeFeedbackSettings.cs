@@ -80,7 +80,7 @@ namespace GyroCue.Practice
 
         public static Vector2 ResolveStrikeShakeOffset(float power01, float elapsedSeconds)
         {
-            if (elapsedSeconds < 0f || elapsedSeconds >= StrikeShakeDurationSeconds)
+            if (power01 <= 0f || elapsedSeconds < 0f || elapsedSeconds >= StrikeShakeDurationSeconds)
             {
                 return Vector2.zero;
             }
