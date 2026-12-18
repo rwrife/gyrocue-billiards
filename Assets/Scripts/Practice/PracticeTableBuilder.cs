@@ -300,6 +300,7 @@ namespace GyroCue.Practice
                 router,
                 Session);
             gameObject.AddComponent<RemoteCueSetupPanel>().Configure(remoteReceiver, remoteAdapter);
+            gameObject.AddComponent<PracticeHitStop>().Configure(Session, feedback, feedbackBalls, pockets);
         }
 
         private GameObject CreatePrimitive(PrimitiveType type, string name, Material material)
