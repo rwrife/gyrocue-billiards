@@ -55,7 +55,7 @@ namespace GyroCue.Practice
 
         private void HandlePocket(float speed)
         {
-            TryStart(speed / 4f);
+            TryStart(speed / PracticeCollisionFeedbackReporter.FullIntensitySpeed);
         }
 
         private bool CanPlay => isActiveAndEnabled && feedback.Options.NonessentialVisualFeedbackAllowed &&
@@ -112,15 +112,26 @@ namespace GyroCue.Practice
 
         private void OnDestroy()
         {
-            if (session != null) session.SessionStateChanged -= CancelIfUnavailable;
-            if (feedback != null) feedback.OptionsChanged -= CancelIfUnavailable;
+            if (session != null)
+            {
+                session.SessionStateChanged -= CancelIfUnavailable;
+            }
+
+            if (feedback != null)
+            {
+                feedback.OptionsChanged -= CancelIfUnavailable;
+            }
             if (balls != null)
             {
                 foreach (var ball in balls)
                 {
                     if (ball != null)
                     {
-                        ball.GetComponent<PracticeCollisionFeedbackReporter>().ContactFeedback -= HandleContact;
+                        var reporter = ball.GetComponent<PracticeCollisionFeedbackReporter>();
+                        if (reporter != null)
+                        {
+                            reporter.ContactFeedback -= HandleContact;
+                        }
                     }
                 }
             }
@@ -129,7 +140,10 @@ namespace GyroCue.Practice
             {
                 foreach (var pocket in pockets)
                 {
-                    if (pocket != null) pocket.BallPocketedAtSpeed -= HandlePocket;
+                    if (pocket != null)
+                    {
+                        pocket.BallPocketedAtSpeed -= HandlePocket;
+                    }
                 }
             }
         }
