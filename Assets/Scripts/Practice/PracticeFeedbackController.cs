@@ -248,7 +248,7 @@ namespace GyroCue.Practice
             }
         }
 
-        internal bool RequestHaptic(int pulses)
+        private bool RequestHaptic(int pulses)
         {
             if (!HapticsCurrentlyAllowed)
             {
