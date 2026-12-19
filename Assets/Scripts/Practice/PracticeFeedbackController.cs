@@ -23,6 +23,7 @@ namespace GyroCue.Practice
         private readonly List<PracticePocket> pockets = new List<PracticePocket>();
         private readonly PracticeFeedbackDebouncer debouncer = new PracticeFeedbackDebouncer();
         private readonly PracticeFeedbackDebouncer visualDebouncer = new PracticeFeedbackDebouncer();
+        private readonly PracticeHapticSequencer haptics = new PracticeHapticSequencer();
 
         private PracticeSessionController session;
         private AudioSource audioSource;
@@ -36,6 +37,11 @@ namespace GyroCue.Practice
         public int AvailableCueCount => clips.Count;
 
         public float CurrentVisualIntensity { get; private set; }
+
+        public int PendingHapticPulses => haptics.PendingPulses;
+
+        /// <summary>Pulses released by the pattern player; editor pulses are counted but do not vibrate.</summary>
+        public int HapticPulsesPlayed { get; private set; }
 
         private void Awake()
         {
@@ -58,6 +64,7 @@ namespace GyroCue.Practice
             if (session != null)
             {
                 session.ShotFeedbackRequested += HandleShotFeedback;
+                session.RackCleared += HandleRackCleared;
             }
 
             if (balls != null)
@@ -127,6 +134,11 @@ namespace GyroCue.Practice
                 ClearVisualPulse();
             }
 
+            if (!Options.HapticsAllowed)
+            {
+                haptics.Cancel();
+            }
+
             PracticeFeedbackPreferences.Save(Options);
             OptionsChanged?.Invoke();
         }
@@ -140,11 +152,11 @@ namespace GyroCue.Practice
             if (result.IsMiscue)
             {
                 PlaySound(PracticeFeedbackCue.Miscue, Mathf.Max(0.35f, power01));
-                VibrateIfAllowed();
+                RequestHaptic(PracticeHapticRamp.MiscuePulses);
                 return;
             }
 
-            VibrateIfAllowed();
+            RequestHaptic(PracticeHapticRamp.StrokePulses(power01));
         }
 
         private void HandleContactFeedback(PracticeFeedbackCue cue, float intensity01)
@@ -162,7 +174,12 @@ namespace GyroCue.Practice
 
             PlaySound(PracticeFeedbackCue.Pocket, 1f);
             TryPulseVisual(PracticeFeedbackCue.Pocket, 1f);
-            VibrateIfAllowed();
+            RequestHaptic(PracticeHapticRamp.PocketPulses);
+        }
+
+        private void HandleRackCleared()
+        {
+            RequestHaptic(PracticeHapticRamp.RackClearedPulses);
         }
 
         private void HandleLanding(float intensity01)
@@ -201,6 +218,7 @@ namespace GyroCue.Practice
 
         private void Update()
         {
+            UpdateHaptics();
             if (CurrentVisualIntensity <= 0f)
             {
                 return;
@@ -230,13 +248,38 @@ namespace GyroCue.Practice
             }
         }
 
-        private void VibrateIfAllowed()
+        internal bool RequestHaptic(int pulses)
         {
-            if (!Options.HapticsAllowed || !debouncer.TryAcceptHaptic(Time.unscaledTime))
+            if (!HapticsCurrentlyAllowed)
+            {
+                return false;
+            }
+
+            return haptics.Request(pulses, Time.unscaledTime);
+        }
+
+        private bool HapticsCurrentlyAllowed =>
+            Options.HapticsAllowed && (session == null || !session.IsPaused);
+
+        private void UpdateHaptics()
+        {
+            if (haptics.PendingPulses <= 0)
             {
                 return;
             }
 
+            if (!HapticsCurrentlyAllowed)
+            {
+                haptics.Cancel();
+                return;
+            }
+
+            if (!haptics.TryConsumePulse(Time.unscaledTime))
+            {
+                return;
+            }
+
+            HapticPulsesPlayed++;
 #if UNITY_IOS || UNITY_ANDROID
             if (Application.isMobilePlatform)
             {
@@ -326,6 +369,11 @@ namespace GyroCue.Practice
             return clip;
         }
 
+        private void OnDisable()
+        {
+            haptics.Cancel();
+        }
+
         private void OnDestroy()
         {
             Unsubscribe();
@@ -343,6 +391,7 @@ namespace GyroCue.Practice
             if (session != null)
             {
                 session.ShotFeedbackRequested -= HandleShotFeedback;
+                session.RackCleared -= HandleRackCleared;
                 session = null;
             }
 
