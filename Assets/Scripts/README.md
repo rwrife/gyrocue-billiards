@@ -24,6 +24,8 @@ README section in the repository root for what is and is not 3D yet.
     stroke widget, elevation strip, or camera aim. Mouse and touch share the same path.
   - `OrbitAimController.cs` swings the camera around the cue ball; where it looks is where
     the shot goes.
+  - `OrbitCameraFraming.cs` holds the Compact and Expanded camera tuning sets (distance,
+    field of view, pitch range) and eases between them on a fold/unfold.
   - `CueStickView.cs` places a primitive cue behind the ball for the current aim, draw,
     tip offset, and elevation.
   - `PracticePocket.cs` reports balls whose centre drops into a pocket mouth.

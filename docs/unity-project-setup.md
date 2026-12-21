@@ -28,6 +28,15 @@ points (163 per inch); `PixelsToPoints` converts using `Screen.dpi`, treating an
 as points. The HUD and input router do not consume these yet; that wiring, including
 relayout on a live fold/unfold, is the follow-up UX slice.
 
+`OrbitCameraFraming` defines the camera tuning for each profile. `Compact` matches today's
+practice camera (1.15 m, 50° field of view, 8–72° pitch). `Expanded` is a broadcast-style
+wide shot (1.6 m, 58°, 14–72° pitch) so more of the table and room is in frame for the same
+aim. `OrbitCameraFramingBlend` eases between them on unscaled time (0.18 s time constant:
+about 95% of the way in half a second, exactly on target after about 1.25 s) so a live
+unfold or refold glides instead of cutting, and can
+reverse midway. `OrbitAimController` and the practice camera do not use it yet; feeding the
+current profile in and applying the blended framing is the follow-up UX slice.
+
 ## Initial Folder Layout
 
 - `Assets/Scenes`
