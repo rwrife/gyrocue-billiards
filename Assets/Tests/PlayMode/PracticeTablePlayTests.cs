@@ -143,6 +143,71 @@ namespace GyroCue.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HitStop_OnlyPlaysForHardImpactsAndDoesNotOverridePauseOrReducedFeedback()
+        {
+            var feedback = builder.GetComponent<PracticeFeedbackController>();
+            var shell = builder.GetComponent<PracticeShellController>();
+            var reporter = builder.CueBall.GetComponent<PracticeCollisionFeedbackReporter>();
+            var originalReduced = feedback.Options.ReducedFeedback;
+
+            try
+            {
+                feedback.SetReducedFeedback(false);
+                Assert.That(session.TryTakeShot(new CueStrokeSample(0.5f, Vector2.zero, 8f)), Is.True);
+                reporter.TryReportContact(true, "Ball1", 1f, int.MaxValue);
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+
+                reporter.TryReportContact(true, "Ball1", 4f, int.MaxValue);
+                Assert.That(Time.timeScale, Is.EqualTo(0.25f));
+                feedback.SetReducedFeedback(true);
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                yield return new WaitForSecondsRealtime(0.3f);
+
+                session.RestartSession();
+                Assert.That(session.TryTakeShot(new CueStrokeSample(0.5f, Vector2.zero, 8f)), Is.True);
+                reporter.TryReportContact(true, "Ball1", 4f, int.MaxValue);
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+
+                feedback.SetReducedFeedback(false);
+                reporter.TryReportContact(true, "Ball1", 4f, int.MaxValue);
+                Assert.That(Time.timeScale, Is.EqualTo(0.25f));
+                shell.Pause();
+                yield return new WaitForSecondsRealtime(0.1f);
+                Assert.That(Time.timeScale, Is.Zero);
+            }
+            finally
+            {
+                feedback.SetReducedFeedback(originalReduced);
+                shell.Resume();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator HitStop_UsesPocketEntrySpeedAndExpiresInRealTime()
+        {
+            var feedback = builder.GetComponent<PracticeFeedbackController>();
+            var originalReduced = feedback.Options.ReducedFeedback;
+            var ball = builder.ObjectBalls[0];
+            var pocket = builder.Pockets[0];
+
+            try
+            {
+                feedback.SetReducedFeedback(false);
+                Assert.That(session.TryTakeShot(new CueStrokeSample(0.1f, Vector2.zero, 2f)), Is.True);
+                ball.velocity = Vector3.forward * 4f;
+                pocket.SendMessage("OnTriggerEnter", ball.GetComponent<Collider>());
+                Assert.That(ball.gameObject.activeSelf, Is.False);
+                Assert.That(Time.timeScale, Is.EqualTo(0.25f));
+                yield return new WaitForSecondsRealtime(0.12f);
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+            }
+            finally
+            {
+                feedback.SetReducedFeedback(originalReduced);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator StrikeShake_LeavesAimUnchangedAndReducedFeedbackClearsAndSuppressesIt()
         {
             var feedback = builder.GetComponent<PracticeFeedbackController>();

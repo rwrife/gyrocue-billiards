@@ -156,6 +156,10 @@ and Android players. Reduced feedback immediately suppresses haptics and opts ou
 nonessential visual feedback while retaining the user's stored haptics preference for
 when reduced mode is turned off. Editor and unsupported-device paths remain no-op safe.
 
+During a shot, hard ball-to-ball impacts and fast pockets briefly slow the table.
+The effect uses unscaled time and a cooldown, so rapid contacts cannot keep the
+table slowed. Pausing, restarting, or enabling reduced feedback clears it.
+
 The runtime-built balls now carry stable `BallIdentity` numbers and use the standard
 `EightBallRack` order. A `CueBallContactTracker` records the first object-ball contact for
 each stroke. Practice deliberately ignores match turns and terminal results, but shares
