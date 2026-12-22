@@ -9,7 +9,7 @@ namespace GyroCue.Practice
     public sealed class PracticeCollisionFeedbackReporter : MonoBehaviour
     {
         private const float MinimumAudibleSpeed = 0.08f;
-        private const float FullIntensitySpeed = 4f;
+        internal const float FullIntensitySpeed = 4f;
 
         public event Action<PracticeFeedbackCue, float> ContactFeedback;
 

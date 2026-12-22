@@ -26,6 +26,7 @@ namespace GyroCue.Practice
         private readonly PracticeHapticSequencer haptics = new PracticeHapticSequencer();
 
         private PracticeSessionController session;
+        private OrbitAimController orbit;
         private AudioSource audioSource;
         private Image flashImage;
         private Color flashColor = Color.white;
@@ -57,14 +58,18 @@ namespace GyroCue.Practice
         public void Configure(
             PracticeSessionController sessionController,
             IReadOnlyList<Rigidbody> balls,
-            IReadOnlyList<PracticePocket> practicePockets)
+            IReadOnlyList<PracticePocket> practicePockets,
+            OrbitAimController orbitAimController)
         {
             Unsubscribe();
+            orbit?.ClearStrikeShake();
             session = sessionController;
+            orbit = orbitAimController;
             if (session != null)
             {
                 session.ShotFeedbackRequested += HandleShotFeedback;
                 session.RackCleared += HandleRackCleared;
+                session.SessionStateChanged += HandleSessionStateChanged;
             }
 
             if (balls != null)
@@ -132,6 +137,7 @@ namespace GyroCue.Practice
             if (!Options.NonessentialVisualFeedbackAllowed)
             {
                 ClearVisualPulse();
+                orbit?.ClearStrikeShake();
             }
 
             if (!Options.HapticsAllowed)
@@ -156,7 +162,20 @@ namespace GyroCue.Practice
                 return;
             }
 
+            if (isActiveAndEnabled && Options.NonessentialVisualFeedbackAllowed)
+            {
+                orbit?.PlayStrikeShake(power01);
+            }
+
             RequestHaptic(PracticeHapticRamp.StrokePulses(power01));
+        }
+
+        private void HandleSessionStateChanged()
+        {
+            if (session.IsPaused || session.Phase != PracticePhase.Simulating)
+            {
+                orbit?.ClearStrikeShake();
+            }
         }
 
         private void HandleContactFeedback(PracticeFeedbackCue cue, float intensity01)
@@ -372,6 +391,7 @@ namespace GyroCue.Practice
         private void OnDisable()
         {
             haptics.Cancel();
+            orbit?.ClearStrikeShake();
         }
 
         private void OnDestroy()
@@ -392,6 +412,7 @@ namespace GyroCue.Practice
             {
                 session.ShotFeedbackRequested -= HandleShotFeedback;
                 session.RackCleared -= HandleRackCleared;
+                session.SessionStateChanged -= HandleSessionStateChanged;
                 session = null;
             }
 

@@ -146,6 +146,10 @@ per-cue debounce windows so a break does not become a wall of sound. The same ev
 can produce a brief low-alpha color pulse behind the controls as nonessential visual
 feedback.
 
+A clean cue strike also offsets the orbit camera briefly in its view plane. Harder
+strokes shake more, while camera rotation, aim, and ball physics stay unchanged.
+Reduced feedback suppresses the shake and clears it immediately if already active.
+
 The pause surface persists three local toggles: sound, haptics, and reduced feedback.
 Haptics are requested only for stroke release, pocketing, miscues, and clearing the rack
 on supported iOS and Android players. Unity's portable `Handheld.Vibrate()` cannot vary
@@ -157,6 +161,10 @@ rate-limits rapid pocket bursts. Pausing, disabling the controller, or turning h
 drops any pending pulses. Reduced feedback immediately suppresses haptics and opts out of
 nonessential visual feedback while retaining the user's stored haptics preference for
 when reduced mode is turned off. Editor and unsupported-device paths remain no-op safe.
+
+During a shot, hard ball-to-ball impacts and fast pockets briefly slow the table.
+The effect uses unscaled time and a cooldown, so rapid contacts cannot keep the
+table slowed. Pausing, restarting, or enabling reduced feedback clears it.
 
 The runtime-built balls now carry stable `BallIdentity` numbers and use the standard
 `EightBallRack` order. A `CueBallContactTracker` records the first object-ball contact for
@@ -170,15 +178,16 @@ those physical identity/contact hooks with the 3D local-match rules described in
   `PracticeControlLayoutTests`, `SafeAreaLayoutTests`, `GameFlowStateTests`,
   `PracticeFeedbackSettingsTests`, and `EightBallRulesTests` cover the pure strike
   physics, stroke state machine, table and safe-area layout, title/start/pause/resume/
-  restart transitions, feedback persistence/mix/debounce/landing transitions, haptic pulse ramp and spacing, numbered
-  rack, group assignment, foul/terminal outcomes, reset, and first-contact capture.
+  restart transitions, feedback persistence/mix/shake decay/debounce/landing transitions,
+  haptic pulse ramp and spacing, numbered rack, group assignment, foul/terminal outcomes,
+  reset, and first-contact capture.
 - **PlayMode** — `PracticeTablePlayTests` loads the real scene and checks that it builds,
   including all feedback reporters and generated cues; that feedback settings persist
-  and reduced mode suppresses haptics; that a hard stroke plays a spaced two-pulse haptic
-  pattern and pausing drops pending pulses; that pause rejects shots and restart resets the
-  full session; that a shot settles without balls escaping the table; that a draw shot
-  pulls the cue ball back behind the contact point; that an elevated high strike clears
-  a full ball radius and lands again; and that a scratch spots the cue ball.
+  and reduced mode suppresses haptics and camera shake; that a hard stroke plays a spaced
+  two-pulse haptic pattern and pausing drops pending pulses; that pause rejects shots and
+  restart resets the full session; that a shot settles without balls escaping the table;
+  that a draw shot pulls the cue ball back behind the contact point; that an elevated
+  high strike clears a full ball radius and lands again; and that a scratch spots the cue ball.
 
 Run them headlessly (the editor holds a lock on the project, so use a copy):
 

@@ -73,9 +73,25 @@ namespace GyroCue.Practice
         }
     }
 
-    /// <summary>Volume balancing shared by runtime playback and deterministic tests.</summary>
     public static class PracticeFeedbackMix
     {
+        private const float StrikeShakeDurationSeconds = 0.16f;
+        private const float MaximumStrikeShakeMetres = 0.012f;
+
+        public static Vector2 ResolveStrikeShakeOffset(float power01, float elapsedSeconds)
+        {
+            if (power01 <= 0f || elapsedSeconds < 0f || elapsedSeconds >= StrikeShakeDurationSeconds)
+            {
+                return Vector2.zero;
+            }
+
+            var power = Mathf.Clamp01(power01);
+            var remaining = 1f - elapsedSeconds / StrikeShakeDurationSeconds;
+            var amplitude = MaximumStrikeShakeMetres * power * power * remaining * remaining;
+            var phase = elapsedSeconds * (2f * Mathf.PI * 18f);
+            return new Vector2(Mathf.Cos(phase), 0.5f * Mathf.Sin(phase)) * amplitude;
+        }
+
         public static float ResolveVolume(PracticeFeedbackCue cue, float intensity01)
         {
             var intensity = Mathf.Clamp01(intensity01);

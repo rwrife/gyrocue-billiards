@@ -286,7 +286,7 @@ namespace GyroCue.Practice
             var feedbackBalls = new List<Rigidbody>(objectBalls.Count + 1) { CueBall };
             feedbackBalls.AddRange(objectBalls);
             var feedback = gameObject.AddComponent<PracticeFeedbackController>();
-            feedback.Configure(Session, feedbackBalls, pockets);
+            feedback.Configure(Session, feedbackBalls, pockets, orbit);
 
             gameObject.AddComponent<PracticeShellController>().Configure(Session, feedback);
             gameObject.AddComponent<PracticeHud>().Configure(Session, router, orbit);
@@ -300,6 +300,7 @@ namespace GyroCue.Practice
                 router,
                 Session);
             gameObject.AddComponent<RemoteCueSetupPanel>().Configure(remoteReceiver, remoteAdapter);
+            gameObject.AddComponent<PracticeHitStop>().Configure(Session, feedback, feedbackBalls, pockets);
         }
 
         private GameObject CreatePrimitive(PrimitiveType type, string name, Material material)
