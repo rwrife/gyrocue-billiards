@@ -29,6 +29,8 @@ README section in the repository root for what is and is not 3D yet.
   - `PracticePocket.cs` reports balls whose centre drops into a pocket mouth.
   - `BallIdentity.cs` gives the cue and 15 object balls stable rule identities independent
     of GameObject names, colours, and rack-list order.
+  - `BallTrackerModel.cs` is the data behind the planned expanded-display side panel: which
+    solids, stripes and 8 are still on the table, and a short newest-first shot history.
   - `CueBallContactTracker.cs` records the first numbered object ball touched by each 3D shot.
   - `EightBallRules.cs` owns the deterministic standard rack, open-table group assignment,
     scores/remaining balls, casual fouls, HUD-ready reasons, and 8-ball win/loss outcomes.
