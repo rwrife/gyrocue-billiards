@@ -60,6 +60,31 @@ namespace GyroCue.Tests.EditMode
         }
 
         [Test]
+        public void StrikeShake_GrowsWithPowerAndRespectsMaximumOffset()
+        {
+            var soft = PracticeFeedbackMix.ResolveStrikeShakeOffset(0.2f, 0f);
+            var hard = PracticeFeedbackMix.ResolveStrikeShakeOffset(1f, 0f);
+            var overpowered = PracticeFeedbackMix.ResolveStrikeShakeOffset(2f, 0f);
+
+            Assert.That(soft.magnitude, Is.GreaterThan(0f));
+            Assert.That(hard.magnitude, Is.GreaterThan(soft.magnitude));
+            Assert.That(hard.magnitude, Is.LessThanOrEqualTo(0.012f));
+            Assert.That(overpowered, Is.EqualTo(hard));
+            Assert.That(PracticeFeedbackMix.ResolveStrikeShakeOffset(0f, 0f), Is.EqualTo(Vector2.zero));
+        }
+
+        [Test]
+        public void StrikeShake_ReversesDirectionDecaysAndExpires()
+        {
+            var initial = PracticeFeedbackMix.ResolveStrikeShakeOffset(1f, 0f);
+            var later = PracticeFeedbackMix.ResolveStrikeShakeOffset(1f, 0.08f);
+
+            Assert.That(later.x, Is.LessThan(0f));
+            Assert.That(later.magnitude, Is.LessThan(initial.magnitude));
+            Assert.That(PracticeFeedbackMix.ResolveStrikeShakeOffset(1f, 0.16f), Is.EqualTo(Vector2.zero));
+        }
+
+        [Test]
         public void Debouncer_RejectsBreakSpamButAllowsLaterContacts()
         {
             var debouncer = new PracticeFeedbackDebouncer();
