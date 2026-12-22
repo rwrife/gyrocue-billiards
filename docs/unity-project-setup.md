@@ -19,6 +19,15 @@ The classifier is a foundation only: no scene currently attaches it, and camera 
 controls and the expanded side panel are separate follow-up work. Validate the threshold
 and resulting layouts on actual devices and resizable windows before shipping.
 
+`PracticeControlLayout.StrokeWidgetInSafeAreaFor` and `ElevationStripInSafeAreaFor` give
+profile-aware control rects. `Compact` returns the original percentages unchanged.
+`Expanded` keeps the stroke widget about 320 x 128 pt (bottom-centred) and the elevation
+strip about 80 x 204 pt (bottom-right thumb zone) instead of scaling them with the larger
+display, and never exceeds the compact proportions on small windows. Sizes use iOS logical
+points (163 per inch); `PixelsToPoints` converts using `Screen.dpi`, treating an unknown DPI
+as points. The HUD and input router do not consume these yet; that wiring, including
+relayout on a live fold/unfold, is the follow-up UX slice.
+
 ## iOS Resizable Windows
 
 The iOS Player setting **Requires Full Screen** is disabled (`uIRequiresFullScreen: 0`)
