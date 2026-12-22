@@ -74,6 +74,8 @@ jobs:
             test -d "$path"
           done
 
+          grep -Eq '^[[:space:]]*uIRequiresFullScreen:[[:space:]]*0$' ProjectSettings/ProjectSettings.asset
+
           echo "Project sanity checks passed."
 
   unity-editmode-tests:

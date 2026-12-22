@@ -25,6 +25,7 @@ namespace GyroCue.Practice
         private readonly PracticeFeedbackDebouncer visualDebouncer = new PracticeFeedbackDebouncer();
 
         private PracticeSessionController session;
+        private OrbitAimController orbit;
         private AudioSource audioSource;
         private Image flashImage;
         private Color flashColor = Color.white;
@@ -51,13 +52,17 @@ namespace GyroCue.Practice
         public void Configure(
             PracticeSessionController sessionController,
             IReadOnlyList<Rigidbody> balls,
-            IReadOnlyList<PracticePocket> practicePockets)
+            IReadOnlyList<PracticePocket> practicePockets,
+            OrbitAimController orbitAimController)
         {
             Unsubscribe();
+            orbit?.ClearStrikeShake();
             session = sessionController;
+            orbit = orbitAimController;
             if (session != null)
             {
                 session.ShotFeedbackRequested += HandleShotFeedback;
+                session.SessionStateChanged += HandleSessionStateChanged;
             }
 
             if (balls != null)
@@ -125,6 +130,7 @@ namespace GyroCue.Practice
             if (!Options.NonessentialVisualFeedbackAllowed)
             {
                 ClearVisualPulse();
+                orbit?.ClearStrikeShake();
             }
 
             PracticeFeedbackPreferences.Save(Options);
@@ -144,7 +150,20 @@ namespace GyroCue.Practice
                 return;
             }
 
+            if (isActiveAndEnabled && Options.NonessentialVisualFeedbackAllowed)
+            {
+                orbit?.PlayStrikeShake(power01);
+            }
+
             VibrateIfAllowed();
+        }
+
+        private void HandleSessionStateChanged()
+        {
+            if (session.IsPaused || session.Phase != PracticePhase.Simulating)
+            {
+                orbit?.ClearStrikeShake();
+            }
         }
 
         private void HandleContactFeedback(PracticeFeedbackCue cue, float intensity01)
@@ -326,6 +345,11 @@ namespace GyroCue.Practice
             return clip;
         }
 
+        private void OnDisable()
+        {
+            orbit?.ClearStrikeShake();
+        }
+
         private void OnDestroy()
         {
             Unsubscribe();
@@ -343,6 +367,7 @@ namespace GyroCue.Practice
             if (session != null)
             {
                 session.ShotFeedbackRequested -= HandleShotFeedback;
+                session.SessionStateChanged -= HandleSessionStateChanged;
                 session = null;
             }
 
