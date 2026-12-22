@@ -208,6 +208,48 @@ namespace GyroCue.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator StrikeShake_LeavesAimUnchangedAndReducedFeedbackClearsAndSuppressesIt()
+        {
+            var feedback = builder.GetComponent<PracticeFeedbackController>();
+            var orbit = builder.GetComponent<OrbitAimController>();
+            var cameraTransform = Camera.main.transform;
+            var originalOptions = feedback.Options;
+
+            try
+            {
+                feedback.SetHapticsEnabled(false);
+                feedback.SetReducedFeedback(false);
+                yield return null;
+
+                var basePosition = cameraTransform.position;
+                var baseRotation = cameraTransform.rotation;
+                var aim = orbit.AimDirection;
+                var stroke = new CueStrokeSample(1f, Vector2.zero, 9f);
+
+                Assert.That(session.TryTakeShot(stroke), Is.True);
+                Assert.That(
+                    Vector3.Dot(cameraTransform.position - basePosition, cameraTransform.right),
+                    Is.GreaterThan(0.01f));
+                Assert.That(Quaternion.Angle(cameraTransform.rotation, baseRotation), Is.LessThan(0.01f));
+                Assert.That(orbit.AimDirection, Is.EqualTo(aim));
+
+                feedback.SetReducedFeedback(true);
+                Assert.That(Vector3.Distance(cameraTransform.position, basePosition), Is.LessThan(0.001f));
+
+                session.RestartSession();
+                yield return null;
+                basePosition = cameraTransform.position;
+                Assert.That(session.TryTakeShot(stroke), Is.True);
+                Assert.That(Vector3.Distance(cameraTransform.position, basePosition), Is.LessThan(0.001f));
+            }
+            finally
+            {
+                feedback.SetReducedFeedback(originalOptions.ReducedFeedback);
+                feedback.SetHapticsEnabled(originalOptions.HapticsEnabled);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator BallsStayOnTheTable_AndSettleAfterAShot()
         {
             var cueBall = builder.CueBall;
