@@ -40,6 +40,9 @@ namespace GyroCue.Practice
 
         public event Action SessionStateChanged;
 
+        /// <summary>Raised when the last object ball drops, just before the table re-racks.</summary>
+        public event Action RackCleared;
+
         public PracticePhase Phase { get; private set; } = PracticePhase.Aiming;
 
         public int ShotsTaken { get; private set; }
@@ -300,6 +303,7 @@ namespace GyroCue.Practice
 
             if (BallsRemaining == 0)
             {
+                RackCleared?.Invoke();
                 RackAgain();
             }
         }

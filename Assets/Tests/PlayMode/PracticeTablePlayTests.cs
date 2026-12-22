@@ -143,6 +143,45 @@ namespace GyroCue.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HardStroke_PlaysATwoPulseHapticPattern()
+        {
+            var feedback = Object.FindObjectOfType<PracticeFeedbackController>();
+            feedback.SetHapticsEnabled(true);
+            feedback.SetReducedFeedback(false);
+            var playedBefore = feedback.HapticPulsesPlayed;
+
+            Assert.That(session.TryTakeShot(new CueStrokeSample(0.95f, Vector2.zero, 9f)), Is.True);
+            Assert.That(feedback.PendingHapticPulses, Is.EqualTo(2));
+
+            yield return null;
+            Assert.That(feedback.HapticPulsesPlayed - playedBefore, Is.EqualTo(1));
+            Assert.That(feedback.PendingHapticPulses, Is.EqualTo(1), "Second pulse must wait for spacing.");
+
+            yield return new WaitForSecondsRealtime(PracticeHapticSequencer.PulseSpacingSeconds * 1.5f);
+
+            // A fast break may pocket a ball and add its own pulse after the pattern.
+            Assert.That(feedback.HapticPulsesPlayed - playedBefore, Is.GreaterThanOrEqualTo(2));
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_CancelsPendingHapticPulses()
+        {
+            var feedback = Object.FindObjectOfType<PracticeFeedbackController>();
+            var shell = Object.FindObjectOfType<PracticeShellController>();
+            feedback.SetHapticsEnabled(true);
+            feedback.SetReducedFeedback(false);
+            var playedBefore = feedback.HapticPulsesPlayed;
+
+            Assert.That(session.TryTakeShot(new CueStrokeSample(0.95f, Vector2.zero, 9f)), Is.True);
+            shell.Pause();
+            yield return new WaitForSecondsRealtime(PracticeHapticSequencer.PulseSpacingSeconds * 3f);
+
+            Assert.That(feedback.PendingHapticPulses, Is.Zero);
+            Assert.That(feedback.HapticPulsesPlayed, Is.EqualTo(playedBefore));
+            shell.Resume();
+        }
+
+        [UnityTest]
         public IEnumerator HitStop_OnlyPlaysForHardImpactsAndDoesNotOverridePauseOrReducedFeedback()
         {
             var feedback = builder.GetComponent<PracticeFeedbackController>();

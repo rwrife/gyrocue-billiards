@@ -96,13 +96,59 @@ namespace GyroCue.Tests.EditMode
         }
 
         [Test]
-        public void HapticDebouncer_RejectsRapidPocketBursts()
+        public void HapticRamp_GivesHardStrokesALongerPattern()
         {
-            var debouncer = new PracticeFeedbackDebouncer();
+            Assert.That(PracticeHapticRamp.StrokePulses(0.2f), Is.EqualTo(1));
+            Assert.That(PracticeHapticRamp.StrokePulses(0.79f), Is.EqualTo(1));
+            Assert.That(PracticeHapticRamp.StrokePulses(0.8f), Is.EqualTo(2));
+            Assert.That(PracticeHapticRamp.StrokePulses(5f), Is.EqualTo(2));
+        }
 
-            Assert.That(debouncer.TryAcceptHaptic(20f), Is.True);
-            Assert.That(debouncer.TryAcceptHaptic(20.05f), Is.False);
-            Assert.That(debouncer.TryAcceptHaptic(20.20f), Is.True);
+        [Test]
+        public void HapticSequencer_SpacesPulsesAndRateLimitsRapidPocketBursts()
+        {
+            var sequencer = new PracticeHapticSequencer();
+
+            Assert.That(sequencer.Request(1, 20f), Is.True);
+            Assert.That(sequencer.TryConsumePulse(20f), Is.True);
+            Assert.That(sequencer.Request(1, 20.05f), Is.True);
+            Assert.That(sequencer.TryConsumePulse(20.05f), Is.False);
+            Assert.That(sequencer.TryConsumePulse(20f + PracticeHapticSequencer.PulseSpacingSeconds), Is.True);
+            Assert.That(sequencer.PendingPulses, Is.Zero);
+        }
+
+        [Test]
+        public void HapticSequencer_LetsImportantMomentsExtendButNotStackPatterns()
+        {
+            var sequencer = new PracticeHapticSequencer();
+
+            Assert.That(sequencer.Request(PracticeHapticRamp.PocketPulses, 5f), Is.True);
+            Assert.That(sequencer.Request(PracticeHapticRamp.RackClearedPulses, 5f), Is.True);
+            Assert.That(sequencer.Request(PracticeHapticRamp.PocketPulses, 5f), Is.False);
+            Assert.That(sequencer.PendingPulses, Is.EqualTo(PracticeHapticRamp.RackClearedPulses));
+
+            var played = 0;
+            for (var time = 5f; time < 6f; time += 0.01f)
+            {
+                if (sequencer.TryConsumePulse(time))
+                {
+                    played++;
+                }
+            }
+
+            Assert.That(played, Is.EqualTo(PracticeHapticRamp.RackClearedPulses));
+        }
+
+        [Test]
+        public void HapticSequencer_CancelDropsPendingPulses()
+        {
+            var sequencer = new PracticeHapticSequencer();
+            sequencer.Request(PracticeHapticRamp.MiscuePulses, 1f);
+
+            sequencer.Cancel();
+
+            Assert.That(sequencer.PendingPulses, Is.Zero);
+            Assert.That(sequencer.TryConsumePulse(2f), Is.False);
         }
 
         [Test]

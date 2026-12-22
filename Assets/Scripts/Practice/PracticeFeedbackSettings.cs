@@ -115,13 +115,70 @@ namespace GyroCue.Practice
         }
     }
 
+    /// <summary>
+    /// Unity's portable vibration API has no intensity control, so importance is expressed
+    /// as the number of short pulses in a pattern.
+    /// </summary>
+    public static class PracticeHapticRamp
+    {
+        public const int PocketPulses = 1;
+        public const int MiscuePulses = 2;
+        public const int RackClearedPulses = 3;
+        public const float HardStrokeThreshold = 0.8f;
+
+        public static int StrokePulses(float power01)
+        {
+            return Mathf.Clamp01(power01) >= HardStrokeThreshold ? 2 : 1;
+        }
+    }
+
+    /// <summary>
+    /// Plays a pulse pattern on unscaled time. A more important request extends the pending
+    /// pattern, a less important one is ignored, and pulse spacing rate-limits every request.
+    /// </summary>
+    public sealed class PracticeHapticSequencer
+    {
+        public const float PulseSpacingSeconds = 0.18f;
+
+        private float nextPulseTime;
+
+        public int PendingPulses { get; private set; }
+
+        public bool Request(int pulses, float timeSeconds)
+        {
+            if (pulses <= PendingPulses)
+            {
+                return false;
+            }
+
+            PendingPulses = pulses;
+            nextPulseTime = Mathf.Max(nextPulseTime, timeSeconds);
+            return true;
+        }
+
+        public bool TryConsumePulse(float timeSeconds)
+        {
+            if (PendingPulses <= 0 || timeSeconds < nextPulseTime)
+            {
+                return false;
+            }
+
+            PendingPulses--;
+            nextPulseTime = timeSeconds + PulseSpacingSeconds;
+            return true;
+        }
+
+        public void Cancel()
+        {
+            PendingPulses = 0;
+        }
+    }
+
     /// <summary>Per-cue debounce prevents dense breaks from becoming audio spam.</summary>
     public sealed class PracticeFeedbackDebouncer
     {
         private readonly float[] lastAcceptedTimes = new float[6];
         private readonly bool[] hasAccepted = new bool[6];
-        private float lastAcceptedHapticTime;
-        private bool hasAcceptedHaptic;
 
         public bool TryAccept(PracticeFeedbackCue cue, float timeSeconds)
         {
@@ -139,19 +196,6 @@ namespace GyroCue.Practice
 
             hasAccepted[index] = true;
             lastAcceptedTimes[index] = timeSeconds;
-            return true;
-        }
-
-        public bool TryAcceptHaptic(float timeSeconds)
-        {
-            const float minimumHapticInterval = 0.15f;
-            if (hasAcceptedHaptic && timeSeconds - lastAcceptedHapticTime < minimumHapticInterval)
-            {
-                return false;
-            }
-
-            hasAcceptedHaptic = true;
-            lastAcceptedHapticTime = timeSeconds;
             return true;
         }
 

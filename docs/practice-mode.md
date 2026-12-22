@@ -151,8 +151,14 @@ strokes shake more, while camera rotation, aim, and ball physics stay unchanged.
 Reduced feedback suppresses the shake and clears it immediately if already active.
 
 The pause surface persists three local toggles: sound, haptics, and reduced feedback.
-Haptics are requested only for stroke release, pocketing, and miscues on supported iOS
-and Android players. Reduced feedback immediately suppresses haptics and opts out of
+Haptics are requested only for stroke release, pocketing, miscues, and clearing the rack
+on supported iOS and Android players. Unity's portable `Handheld.Vibrate()` cannot vary
+strength, so `PracticeHapticRamp` ranks moments by pulse count: a normal stroke or pocket
+plays one pulse, a hard stroke (power at least 0.8) or a miscue plays two, and clearing the
+rack plays three. `PracticeHapticSequencer` spaces pulses 0.18 s apart on unscaled time, lets
+a more important moment extend the pending pattern instead of stacking another one, and
+rate-limits rapid pocket bursts. Pausing, disabling the controller, or turning haptics off
+drops any pending pulses. Reduced feedback immediately suppresses haptics and opts out of
 nonessential visual feedback while retaining the user's stored haptics preference for
 when reduced mode is turned off. Editor and unsupported-device paths remain no-op safe.
 
@@ -181,11 +187,12 @@ panel follow in later PRs.
   `PracticeFeedbackSettingsTests`, `EightBallRulesTests`, and `BallTrackerModelTests` cover the pure strike
   physics, stroke state machine, table and safe-area layout, title/start/pause/resume/
   restart transitions, feedback persistence/mix/shake decay/debounce/landing transitions,
-  numbered rack, group assignment, foul/terminal outcomes, reset, first-contact capture,
-  and the ball-tracker/shot-history data.
+  haptic pulse ramp and spacing, numbered rack, group assignment, foul/terminal outcomes,
+  reset, first-contact capture, and the ball-tracker/shot-history data.
 - **PlayMode** — `PracticeTablePlayTests` loads the real scene and checks that it builds,
   including all feedback reporters and generated cues; that feedback settings persist
-  and reduced mode suppresses haptics and camera shake; that pause rejects shots and
+  and reduced mode suppresses haptics and camera shake; that a hard stroke plays a spaced
+  two-pulse haptic pattern and pausing drops pending pulses; that pause rejects shots and
   restart resets the full session; that a shot settles without balls escaping the table;
   that a draw shot pulls the cue ball back behind the contact point; that an elevated
   high strike clears a full ball radius and lands again; and that a scratch spots the cue ball.
