@@ -7,6 +7,18 @@ This repository now includes a Unity-ready baseline scaffold.
 - **Unity `2022.3.62f3`**
 - Stored in `ProjectSettings/ProjectVersion.txt`
 
+## Adaptive Display Profiles
+
+`AdaptiveDisplayController` classifies the viewport on enable and whenever its pixel
+dimensions change. A shorter-to-longer side ratio of at least 0.65 is `Expanded`;
+otherwise it is `Compact`. The ratio is orientation- and pixel-density-independent, but
+does not measure physical or logical width: small square windows are also `Expanded`.
+Invalid transient screen dimensions leave the last valid profile unchanged.
+
+The classifier is a foundation only: no scene currently attaches it, and camera framing,
+controls and the expanded side panel are separate follow-up work. Validate the threshold
+and resulting layouts on actual devices and resizable windows before shipping.
+
 ## iOS Resizable Windows
 
 The iOS Player setting **Requires Full Screen** is disabled (`uIRequiresFullScreen: 0`)
