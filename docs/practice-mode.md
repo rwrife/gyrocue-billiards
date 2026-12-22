@@ -158,14 +158,23 @@ each stroke. Practice deliberately ignores match turns and terminal results, but
 those physical identity/contact hooks with the 3D local-match rules described in
 [eight-ball-rules.md](eight-ball-rules.md).
 
+`BallTrackerSnapshot` and `ShotHistoryLog` are the data for the planned iPhone Duo side
+panel (issue #55). A snapshot lists the solids, stripes and 8 still on the table from any
+on-table query (`EightBallRules.IsBallOnTable` today, active practice balls later), what a
+grouped player still needs, and whether they are on the 8. The log keeps the last eight
+strokes newest-first with one-line summaries such as `3: sank 2, 11 · scratch`. Practice
+does not record strokes into it or show a panel yet; that wiring and the expanded-only
+panel follow in later PRs.
+
 ## Tests
 
 - **EditMode** — `CueStrikeMathTests`, `CueStrokeGestureTests`, `PracticeTableLayoutTests`,
   `PracticeControlLayoutTests`, `SafeAreaLayoutTests`, `GameFlowStateTests`,
-  `PracticeFeedbackSettingsTests`, and `EightBallRulesTests` cover the pure strike
+  `PracticeFeedbackSettingsTests`, `EightBallRulesTests`, and `BallTrackerModelTests` cover the pure strike
   physics, stroke state machine, table and safe-area layout, title/start/pause/resume/
   restart transitions, feedback persistence/mix/debounce/landing transitions, numbered
-  rack, group assignment, foul/terminal outcomes, reset, and first-contact capture.
+  rack, group assignment, foul/terminal outcomes, reset, first-contact capture, and the
+  ball-tracker/shot-history data.
 - **PlayMode** — `PracticeTablePlayTests` loads the real scene and checks that it builds,
   including all feedback reporters and generated cues; that feedback settings persist
   and reduced mode suppresses haptics; that pause rejects shots and restart resets the
